@@ -3,7 +3,7 @@
 **Make sense of your Odoo data.**  
 `CONNECT → SENSE → UNDERSTAND → ACT`
 
-> **DuSense** is an open-source, self-hosted business intelligence and analytics platform built specifically for **Odoo 20 Community Edition**. It extracts operational ERP data into a fast, read-only analytical layer—built on **Apache Parquet** and **DuckDB**—and turns it into interactive dashboards, high-performance data grids, scheduled business reports, and privacy-first AI-assisted insights.
+> **DuSense** is an open-source, self-hosted business intelligence and analytics platform built specifically for **Odoo 20 Community Edition**. It extracts operational ERP data into a fast, read-only analytical layer, built on **Apache Parquet** and **DuckDB**, and turns it into interactive dashboards, high-performance data grids, scheduled business reports, and privacy-first AI-assisted insights.
 
 *Odoo runs the business. DuSense analyses the business.*
 
@@ -14,7 +14,7 @@
 Odoo excels at day-to-day ERP operations (sales orders, stock moves, manufacturing, invoicing). However, running heavy historical reporting, cross-module joins, and large table explorations directly against Odoo's live PostgreSQL database can slow down production and limit how far you can slice your data.
 
 DuSense solves this by giving your organization an **independent analytical platform** that sits alongside Odoo:
-- It extracts only approved, read-only columns from Odoo on a schedule—so **zero dashboard queries ever hit your live ERP**.
+- It extracts only approved, read-only columns from Odoo on a schedule, so **zero dashboard queries ever hit your live ERP**.
 - It stores historical snapshots as compressed **Apache Parquet** files and serves prebuilt **DuckDB** analytics databases for sub-second speed.
 - It keeps working **even when Odoo is offline** and stays entirely inside your own infrastructure.
 
@@ -28,19 +28,19 @@ DuSense solves this by giving your organization an **independent analytical plat
 | **Finance Controllers** | Clear separation between *confirmed order value* and *delivered value* (never conflated with recognised revenue), exact `DECIMAL` money math, multi-currency management reporting, and board-ready exports. |
 | **Sales Heads & Managers** | Track order trends, period-over-period deltas, channel mix, **Customer Stories** (including staleness/drop-off alerts), and **Product Stories**, plus fast filtering over millions of order lines. |
 | **Plant & Production Managers** | Monitor manufacturing order (MO) status, planned vs. produced quantities, schedule delays, scrap quantities and reasons, outdated BoMs, and expected vs. real work center durations. |
-| **Odoo Admins & Developers** | Guided Odoo 20 compatibility checks, safe read-only extraction profiles, sync monitoring, zero-downtime snapshot publishing, one-click rollback, and full RBAC/RLS governance—without maintaining fragile custom Odoo reporting modules. |
+| **Odoo Admins & Developers** | Guided Odoo 20 compatibility checks, safe read-only extraction profiles, sync monitoring, zero-downtime snapshot publishing, one-click rollback, and full RBAC/RLS governance, without maintaining fragile custom Odoo reporting modules. |
 
 ---
 
 ## Core Features
 
-- **Sales Analytics** — Executive overview with period-over-period comparisons, channel mix, **Customer Story** and **Product Story** drill-downs, and multi-currency management reporting (`ASOF JOIN` rate conversion with missing-rate warnings).
-- **Manufacturing (MRP) Analytics** — Core production KPIs (on-time %, planned vs. produced, scrap qty & reasons, outdated BoMs), `cost:read`-gated costing metrics, work center duration analysis, **MO Detail Story** with sales-order traceability, and a tabbed MO / Component Moves explorer.
-- **High-Performance DataGrids** — Server-side filtering, sorting, grouping, column selection, and virtualized scrolling over large order-line and MRP datasets using **TanStack Table** and **TanStack Virtual**.
-- **Privacy-First Local AI (Optional)** — Works in `disabled`, `ollama` (local/offline), or company-approved `openai_compatible` mode. The LLM never generates raw SQL against Odoo tables; it produces a strict, validated `WidgetQuerySpec` compiled through the exact same permission-checked semantic layer as dashboards. Includes a transparent **Spec & SQL** inspector and **Pin to Dashboard** widgets.
-- **Exports & Scheduled Digests** — Export data to **CSV**, **Parquet**, **Excel (`.xlsx`)**, and **PDF**, pinned to a consistent data snapshot. Schedule automated **email (SMTP)** and **Slack webhook** digests.
-- **Security & Governance** — Standalone authentication (**Argon2id** + **JWT** HTTP-only cookies), deny-by-default **RBAC** and **Row-Level Security (RLS)** (by company, sales team, warehouse, and work center), column allow-lists (no passwords, tokens, or secrets extracted), and audit logs.
-- **Reliable Sync & Zero-Downtime Publishing** — Three read-only PostgreSQL extraction profiles (`pg_replica`, `pg_backup_clone`, `pg_direct`), composite `(write_date, id)` incremental merging, partition-move cleanup, hard-delete reconciliation, atomic `active.json` snapshot swaps, reader-lease garbage collection, and one-click rollback.
+- **Sales Analytics:** Executive overview with period-over-period comparisons, channel mix, **Customer Story** and **Product Story** drill-downs, and multi-currency management reporting (`ASOF JOIN` rate conversion with missing-rate warnings).
+- **Manufacturing (MRP) Analytics:** Core production KPIs (on-time %, planned vs. produced, scrap qty & reasons, outdated BoMs), `cost:read`-gated costing metrics, work center duration analysis, **MO Detail Story** with sales-order traceability, and a tabbed MO / Component Moves explorer.
+- **High-Performance DataGrids:** Server-side filtering, sorting, grouping, column selection, and virtualized scrolling over large order-line and MRP datasets using **TanStack Table** and **TanStack Virtual**.
+- **Privacy-First Local AI (Optional):** Works in `disabled`, `ollama` (local/offline), or company-approved `openai_compatible` mode. The LLM never generates raw SQL against Odoo tables; it produces a strict, validated `WidgetQuerySpec` compiled through the exact same permission-checked semantic layer as dashboards. Includes a transparent **Spec & SQL** inspector and **Pin to Dashboard** widgets.
+- **Exports & Scheduled Digests:** Export data to **CSV**, **Parquet**, **Excel (`.xlsx`)**, and **PDF**, pinned to a consistent data snapshot. Schedule automated **email (SMTP)** and **Slack webhook** digests.
+- **Security & Governance:** Standalone authentication (**Argon2id** + **JWT** HTTP-only cookies), deny-by-default **RBAC** and **Row-Level Security (RLS)** (by company, sales team, warehouse, and work center), column allow-lists (no passwords, tokens, or secrets extracted), and audit logs.
+- **Reliable Sync & Zero-Downtime Publishing:** Three read-only PostgreSQL extraction profiles (`pg_replica`, `pg_backup_clone`, `pg_direct`), composite `(write_date, id)` incremental merging, partition-move cleanup, hard-delete reconciliation, atomic `active.json` snapshot swaps, reader-lease garbage collection, and one-click rollback.
 
 ---
 
@@ -61,22 +61,22 @@ flowchart LR
     Odoo --> Extract --> Bronze --> Silver --> Gold --> API --> UI
 ```
 
-1. **Bronze — Apache Parquet (ZSTD compressed):** Durable, immutable raw history of allow-listed Odoo columns partitioned on disk (`bronze/<table>/year=.../month=.../`). Enables full rebuilds of analytical marts without hitting Odoo again and keeps storage compact (19.29 MB for 1M synthetic sales lines).
-2. **Silver — SQL Views (during build):** Cleans, deduplicates, flattens JSONB, enforces exact `DECIMAL` financial types, and normalizes Odoo 20 UoMs during the mart build—avoiding a second redundant copy on disk.
-3. **Gold — Self-Contained `marts.duckdb`:** Prebuilt star-schema dimensions, fact tables, and daily rollups served strictly `read_only=True` with `enable_external_access = false` for security.
+1. **Bronze (Apache Parquet, ZSTD compressed):** Durable, immutable raw history of allow-listed Odoo columns partitioned on disk (`bronze/<table>/year=.../month=.../`). Enables full rebuilds of analytical marts without hitting Odoo again and keeps storage compact (19.29 MB for 1M synthetic sales lines).
+2. **Silver (SQL Views during build):** Cleans, deduplicates, flattens JSONB, enforces exact `DECIMAL` financial types, and normalizes Odoo 20 UoMs during the mart build, avoiding a second redundant copy on disk.
+3. **Gold (Self-Contained `marts.duckdb`):** Prebuilt star-schema dimensions, fact tables, and daily rollups served strictly `read_only=True` with `enable_external_access = false` for security.
 4. **Atomic Publishing:** Every new snapshot is built in `staging/`, validated (checksums + smoke queries), moved into `snapshots/<snapshot_id>/`, and activated by atomically swapping `active.json` (`os.replace`). Failed syncs never affect live dashboards, and active reader leases prevent garbage collection from deleting an in-use snapshot.
 
 ---
 
 ## Technologies Used & Rationale
 
-Every technology choice aims to keep self-hosting **simple, fast, secure, and inexpensive**—no heavy data warehouse cluster or message broker required.
+Every technology choice aims to keep self-hosting **simple, fast, secure, and inexpensive**, with no heavy data warehouse cluster or message broker required.
 
 ### Data, Storage & Ingestion
 | Technology | Role | Why It Was Chosen |
 | :--- | :--- | :--- |
 | **Apache Parquet (ZSTD)** | Bronze historical archive | Columnar, strongly typed, and heavily compressed. Stores raw allow-listed Odoo history cheaply on disk (or S3/MinIO later) and enables rebuilding downstream marts without re-querying production Odoo. |
-| **DuckDB** | Embedded OLAP query engine (`marts.duckdb`) | Delivers sub-100 ms aggregations on 1M+ rows with **zero extra database cluster to operate**—ideal for self-hosted teams. Natively supports `DECIMAL`, recursive CTEs (for Odoo UoM trees), `ASOF JOIN` (for FX rates), Parquet, and strict read-only sandboxing (`enable_external_access = false`). |
+| **DuckDB** | Embedded OLAP query engine (`marts.duckdb`) | Delivers sub-100 ms aggregations on 1M+ rows with **zero extra database cluster to operate**, ideal for self-hosted teams. Natively supports `DECIMAL`, recursive CTEs (for Odoo UoM trees), `ASOF JOIN` (for FX rates), Parquet, and strict read-only sandboxing (`enable_external_access = false`). |
 | **Apache Arrow (`PyArrow`)** | In-memory columnar data & Parquet writer | Bridges PostgreSQL extraction and Parquet writing efficiently with exact typed schemas (e.g., `decimal128(38, 12)` for Odoo `numeric` columns), avoiding Python row-by-row bottlenecks. |
 | **`psycopg` (v3)** | Read-only Odoo PostgreSQL extraction | Modern, fast PostgreSQL driver used with explicit connection limits, timeouts, and column allow-lists so extraction stays gentle on source databases. |
 
@@ -114,16 +114,16 @@ For the full reasoning and trade-offs behind each decision, see the Architecture
 
 ## Scope & Key Design Boundaries
 
-- **Odoo 20 Community Edition only** — Verified against a 571-table Odoo 20 Community schema dump (no legacy v16–19 branches, no Enterprise-exclusive module dependencies).
-- **Strictly read-only** — Never writes back to Odoo.
-- **Self-hosted & open source (MIT)** — Not a multi-tenant commercial SaaS platform.
-- **Management reporting (not statutory accounting)** — No statutory P&L, balance sheet, cash-flow statement, or intercompany eliminations in v1.0.
+- **Odoo 20 Community Edition only:** Verified against a 571-table Odoo 20 Community schema dump (no legacy v16–19 branches, no Enterprise-exclusive module dependencies).
+- **Strictly read-only:** Never writes back to Odoo.
+- **Self-hosted & open source (MIT):** Not a multi-tenant commercial SaaS platform.
+- **Management reporting (not statutory accounting):** No statutory P&L, balance sheet, cash-flow statement, or intercompany eliminations in v1.0.
 
 ---
 
 ## Measured Performance & Verification
 
-*Synthetic benchmark (`DuckDB 2.0.1`, 4 threads, `read_only=True`, `enable_external_access=false`) — full details in [docs/13-performance-benchmarks.md](./docs/13-performance-benchmarks.md):*
+*Synthetic benchmark (`DuckDB 2.0.1`, 4 threads, `read_only=True`, `enable_external_access=false`). Full details in [docs/13-performance-benchmarks.md](./docs/13-performance-benchmarks.md):*
 
 | Metric / Query | Result |
 | :--- | :---: |
@@ -140,13 +140,13 @@ For the full reasoning and trade-offs behind each decision, see the Architecture
 
 ---
 
-## Quick Start — See It Running Locally
+## Quick Start (Run Locally)
 
 ### Option 1: Fastest Local Preview (`uv` + `bun`, No Docker Required)
 
 Run **2 terminals** from the repository root:
 
-**Terminal 1 — Generate 1M synthetic rows & start FastAPI (`uv`):**
+**Terminal 1: Generate 1M synthetic rows & start FastAPI (`uv`):**
 ```bash
 export DUSENSE_DATA_DIR="$PWD/data"
 export DUSENSE_SYSTEM_DB_URL_OVERRIDE="sqlite:///$PWD/data/dev_preview.db"
@@ -160,7 +160,7 @@ uv run python -m dusense.worker init-db
 uv run uvicorn dusense.main:app --reload --port 8000
 ```
 
-**Terminal 2 — Start React UI (`bun`):**
+**Terminal 2: Start React UI (`bun`):**
 ```bash
 cd frontend
 bun install

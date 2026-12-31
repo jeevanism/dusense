@@ -3,8 +3,8 @@
 Thanks for contributing to **DuSense** (*Make sense of your Odoo data.*)!
 
 ## Core Rules
-- **Odoo 20 Community Edition only** — do not add v16–19 backward-compatibility branches or Enterprise-only dependencies.
-- **Read-only toward Odoo** — zero write-back and zero dashboard-generated queries against live Odoo PostgreSQL.
+- **Odoo 20 Community Edition only:** do not add v16–19 backward-compatibility branches or Enterprise-only dependencies.
+- **Read-only toward Odoo:** zero write-back and zero dashboard-generated queries against live Odoo PostgreSQL.
 - **Tooling:**
   - Always use **`uv`** for all Python & FastAPI dependencies, tests, linting, typechecking, and server runs.
   - Always use **`bun`** (not `npm`) for all frontend install, dev, and build commands.
