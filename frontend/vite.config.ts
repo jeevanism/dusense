@@ -10,7 +10,6 @@ export default defineConfig({
         manualChunks: {
           echarts: ["echarts"],
           tanstack: ["@tanstack/react-query", "@tanstack/react-table", "@tanstack/react-virtual"],
-          react: ["react", "react-dom"],
         },
       },
     },
