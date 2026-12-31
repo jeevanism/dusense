@@ -8,7 +8,7 @@ interface LoginPageProps {
 }
 
 export function LoginPage({ onSuccess }: LoginPageProps) {
-  const [email, setEmail] = useState("admin@dusense.local");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -46,6 +46,7 @@ export function LoginPage({ onSuccess }: LoginPageProps) {
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
+              placeholder="admin@company.com"
               className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
             />
           </div>
