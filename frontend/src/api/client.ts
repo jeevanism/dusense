@@ -1,3 +1,4 @@
+import { demoApi } from "./demoData";
 import type {
   AiQueryResponse,
   AiStatusResponse,
@@ -47,7 +48,9 @@ function buildQuery(filters: Partial<SalesFiltersState>): string {
   return s ? `?${s}` : "";
 }
 
-export const api = {
+export const IS_DEMO_MODE = import.meta.env.VITE_DEMO_MODE === "true";
+
+const liveApi = {
   me: () => apiFetch<UserPrincipal>("/api/v1/auth/me"),
   login: (email: string, password: string) =>
     apiFetch<{ user: UserPrincipal }>("/api/v1/auth/login", {
@@ -198,6 +201,8 @@ export const api = {
     URL.revokeObjectURL(url);
   },
 };
+
+export const api = IS_DEMO_MODE ? demoApi : liveApi;
 
 export function formatMoney(value: number | null | undefined, currency: string): string {
   if (value === null || value === undefined || Number.isNaN(value)) return "—";

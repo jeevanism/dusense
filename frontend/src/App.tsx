@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
 import { BarChart3, Database, Factory, LayoutGrid, LogOut, Sparkles, Table2 } from "lucide-react";
-import { api } from "./api/client";
+import { api, IS_DEMO_MODE } from "./api/client";
 import type { SalesFiltersState, UserPrincipal } from "./api/types";
 import { AiAssistantPage } from "./pages/AiAssistantPage";
 import { CustomerStoryPage } from "./pages/CustomerStoryPage";
@@ -190,6 +190,21 @@ function Shell() {
       </aside>
 
       <div className="flex-1 flex flex-col min-w-0">
+        {IS_DEMO_MODE && (
+          <div className="bg-amber-50 border-b border-amber-200 px-6 py-2 text-xs text-amber-900 flex flex-wrap items-center justify-between gap-2">
+            <span>
+              <strong>Interactive Demo (sample data)</strong> · Static preview running in your browser with no live Odoo or DuckDB backend connected.
+            </span>
+            <a
+              href="https://github.com/jeevanism/dusense"
+              target="_blank"
+              rel="noreferrer"
+              className="font-semibold underline hover:text-amber-700"
+            >
+              View source on GitHub
+            </a>
+          </div>
+        )}
         {view.kind !== "system" && filtersQ.data && (
           <header className="bg-white border-b border-slate-200 px-6 py-3 flex flex-wrap items-center gap-3">
             <select
