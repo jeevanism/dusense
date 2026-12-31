@@ -41,7 +41,7 @@
 - [x] Non-`cost:read` XLSX/PDF exports exclude `margin_txn`/`purchase_price_txn`; non-admin receives `403` on `/api/v1/system/audit-logs`.
 
 ## Release `1.0` — Open-Source Polish & Governance *(Ready for Final Verification)*
-- [x] Version bumped to `1.0.0`, `CONTRIBUTING.md`, `docs/16-contributing-and-governance.md`, and final `README.md` with measured 1M-row benchmarks written.
+- [x] Version set to `1.0.0-beta.1` (Public Beta), `CONTRIBUTING.md`, `docs/16-contributing-and-governance.md`, and `README.md` with measured 1M-row benchmarks written.
 - [x] Vite vendor chunk-splitting (`echarts`, `tanstack`, `react`) added in `vite.config.ts`.
 - [ ] Final `uv` + `bun` check verified by user.
 - [ ] Future live verification items (outside `1.0` synthetic scope): connect `dusense_ro` to live Odoo 20 DB (`http://localhost:8020`), run 10M/50M concurrency benchmarks, and test live local Ollama model.
