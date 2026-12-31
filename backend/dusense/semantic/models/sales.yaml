@@ -1,0 +1,162 @@
+# ---------------------------------------------------------------------------
+# DuSense — Governed Sales Semantic Model (Odoo 20 Community Edition)
+# Version: 1
+#
+# Financial naming policy:
+# - confirmed_order_value != invoiced_sales != recognised_revenue
+# - Margin metric strictly gated by `cost:read`
+# ---------------------------------------------------------------------------
+
+model: sales_order_lines
+version: 1
+owner: commercial
+source: fact_sales_order_line
+rollup_source: mart_sales_daily
+description: "Odoo 20 Community sales order lines (LEFT JOINed so plain-text lines are retained)."
+required_permission: sales:read
+rls_columns:
+  company_id: allowed_company_ids
+  team_id: allowed_sales_team_ids
+
+dimensions:
+  order_date:
+    sql: "order_date"
+    type: date
+    label: "Order Date"
+  order_month:
+    sql: "strftime(order_date, '%Y-%m')"
+    type: string
+    label: "Order Month"
+  company_id:
+    sql: "company_id"
+    type: integer
+    label: "Company ID"
+  company_name:
+    sql: "company_name"
+    type: string
+    label: "Company"
+  team_id:
+    sql: "team_id"
+    type: integer
+    label: "Sales Team ID"
+  team_name:
+    sql: "team_name"
+    type: string
+    label: "Sales Team"
+  salesperson_name:
+    sql: "salesperson_name"
+    type: string
+    label: "Salesperson"
+  partner_id:
+    sql: "partner_id"
+    type: integer
+    label: "Customer ID"
+  customer_name:
+    sql: "customer_name"
+    type: string
+    label: "Customer"
+  country_code:
+    sql: "country_code"
+    type: string
+    label: "Country"
+  product_id:
+    sql: "product_id"
+    type: integer
+    label: "Product ID"
+  product_name:
+    sql: "product_name"
+    type: string
+    label: "Product"
+  category_name:
+    sql: "category_name"
+    type: string
+    label: "Product Category"
+  order_state:
+    sql: "order_state"
+    type: string
+    label: "Order State"
+
+metrics:
+  confirmed_order_value:
+    version: 1
+    owner: commercial
+    label: "Confirmed Order Value"
+    description: "Untaxed value of confirmed sales orders (state = 'sale'), excluding cancelled/draft."
+    grain: order_line
+    aggregation: sum
+    sql: "COALESCE(SUM(CASE WHEN order_state = 'sale' THEN untaxed_amount_converted ELSE 0 END), 0)"
+    format: currency
+    required_permission: sales:read
+    allowed_dimensions: [order_date, order_month, company_id, company_name, team_id, team_name, salesperson_name, partner_id, customer_name, country_code, product_id, product_name, category_name]
+
+  delivered_value:
+    version: 1
+    owner: commercial
+    label: "Delivered Value"
+    description: "Estimated untaxed value proportional to delivered quantity on confirmed orders."
+    grain: order_line
+    aggregation: sum
+    sql: "COALESCE(SUM(CASE WHEN order_state = 'sale' AND qty_ordered > 0 THEN untaxed_amount_converted * (qty_delivered / qty_ordered) ELSE 0 END), 0)"
+    format: currency
+    required_permission: sales:read
+    allowed_dimensions: [order_date, order_month, company_id, company_name, team_id, team_name, partner_id, customer_name, product_id, product_name, category_name]
+
+  invoiced_sales:
+    version: 1
+    owner: finance
+    label: "Invoiced Sales (Order Basis)"
+    description: "Untaxed invoiced amount tracked on confirmed sales order lines."
+    grain: order_line
+    aggregation: sum
+    sql: "COALESCE(SUM(CASE WHEN order_state = 'sale' THEN invoiced_amount_converted ELSE 0 END), 0)"
+    format: currency
+    required_permission: sales:read
+    allowed_dimensions: [order_date, order_month, company_id, company_name, team_id, team_name, partner_id, customer_name, product_id, product_name, category_name]
+
+  order_count:
+    version: 1
+    owner: commercial
+    label: "Confirmed Orders"
+    description: "Distinct count of confirmed sales orders (state = 'sale')."
+    grain: order
+    aggregation: count_distinct
+    sql: "COUNT(DISTINCT CASE WHEN order_state = 'sale' THEN order_id ELSE NULL END)"
+    format: integer
+    required_permission: sales:read
+    allowed_dimensions: [order_date, order_month, company_id, company_name, team_id, team_name, salesperson_name, partner_id, customer_name, country_code]
+
+  avg_order_value:
+    version: 1
+    owner: commercial
+    label: "Average Order Value"
+    description: "Confirmed Order Value divided by distinct confirmed orders."
+    grain: order
+    aggregation: ratio
+    sql: "COALESCE(SUM(CASE WHEN order_state = 'sale' THEN untaxed_amount_converted ELSE 0 END) / NULLIF(COUNT(DISTINCT CASE WHEN order_state = 'sale' THEN order_id ELSE NULL END), 0), 0)"
+    format: currency
+    required_permission: sales:read
+    allowed_dimensions: [order_month, company_id, company_name, team_id, team_name, country_code]
+
+  active_customers:
+    version: 1
+    owner: commercial
+    label: "Active Customers"
+    description: "Distinct customers with at least one confirmed sales order."
+    grain: customer
+    aggregation: count_distinct
+    sql: "COUNT(DISTINCT CASE WHEN order_state = 'sale' THEN partner_id ELSE NULL END)"
+    format: integer
+    required_permission: sales:read
+    allowed_dimensions: [order_month, company_id, company_name, team_id, team_name, country_code]
+
+  margin_value:
+    version: 1
+    owner: finance
+    label: "Estimated Margin"
+    description: "Untaxed margin on confirmed sales orders (requires optional sale_margin addon & cost:read)."
+    grain: order_line
+    aggregation: sum
+    sql: "COALESCE(SUM(CASE WHEN order_state = 'sale' THEN COALESCE(margin_converted, 0) ELSE 0 END), 0)"
+    format: currency
+    required_permission: cost:read
+    allowed_dimensions: [order_date, order_month, company_id, company_name, team_id, team_name, partner_id, customer_name, product_id, product_name, category_name]

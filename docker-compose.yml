@@ -1,0 +1,89 @@
+services:
+  dusense-postgres:
+    image: postgres:17-alpine
+    container_name: dusense-postgres
+    environment:
+      POSTGRES_DB: ${DUSENSE_SYSTEM_DB_NAME:-dusense_system}
+      POSTGRES_USER: ${DUSENSE_SYSTEM_DB_USER:-dusense}
+      POSTGRES_PASSWORD: ${DUSENSE_SYSTEM_DB_PASSWORD:-dusense_dev}
+    volumes:
+      - dusense_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DUSENSE_SYSTEM_DB_USER:-dusense} -d ${DUSENSE_SYSTEM_DB_NAME:-dusense_system}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  dusense-api:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: dusense-api
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DUSENSE_DATA_DIR: /data
+      DUSENSE_SYSTEM_DB_HOST: dusense-postgres
+    ports:
+      - "${DUSENSE_API_PORT:-8000}:8000"
+    volumes:
+      - dusense_data:/data
+    depends_on:
+      dusense-postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    restart: unless-stopped
+
+  dusense-worker:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: dusense-worker
+    command: ["python", "-m", "dusense.worker", "serve"]
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DUSENSE_DATA_DIR: /data
+      DUSENSE_SYSTEM_DB_HOST: dusense-postgres
+    volumes:
+      - dusense_data:/data
+    depends_on:
+      dusense-postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  dusense-web:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: dusense-web
+    ports:
+      - "${DUSENSE_WEB_PORT:-3000}:80"
+    depends_on:
+      dusense-api:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # Optional local self-hosted LLM runtime: docker compose --profile ai-local up -d
+  ollama:
+    image: ollama/ollama:latest
+    container_name: dusense-ollama
+    profiles: ["ai-local"]
+    volumes:
+      - dusense_ollama:/root/.ollama
+    restart: unless-stopped
+
+volumes:
+  dusense_data:
+    name: dusense_data
+  dusense_pgdata:
+    name: dusense_pgdata
+  dusense_ollama:
+    name: dusense_ollama

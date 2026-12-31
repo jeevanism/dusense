@@ -1,0 +1,178 @@
+# ---------------------------------------------------------------------------
+# DuSense — Governed Manufacturing (MRP) Semantic Model (Odoo 20 Community)
+# Version: 1
+#
+# Verified Odoo 20 rules:
+# - Scrap tracked on stock_move.is_scrap + stock_scrap_reason_tag (no stock_scrap table)
+# - Valuation tracked on stock_move.value (no stock_valuation_layer table)
+# - Advanced costing metrics strictly gated by `cost:read`
+# ---------------------------------------------------------------------------
+
+model: mrp_production
+version: 1
+owner: operations
+source: fact_mrp_production
+rollup_source: mart_mrp_daily
+description: "Odoo 20 Community Manufacturing Orders (Core: output/delays/scrap qty; Advanced: costs gated by cost:read)."
+required_permission: mrp:read
+rls_columns:
+  company_id: allowed_company_ids
+
+dimensions:
+  start_date:
+    sql: "start_date"
+    type: date
+    label: "Start Date"
+  start_month:
+    sql: "strftime(start_date, '%Y-%m')"
+    type: string
+    label: "Start Month"
+  company_id:
+    sql: "company_id"
+    type: integer
+    label: "Company ID"
+  company_name:
+    sql: "company_name"
+    type: string
+    label: "Company"
+  category_name:
+    sql: "category_name"
+    type: string
+    label: "Product Category"
+  product_id:
+    sql: "product_id"
+    type: integer
+    label: "Finished Product ID"
+  product_name:
+    sql: "product_name"
+    type: string
+    label: "Finished Product"
+  state:
+    sql: "state"
+    type: string
+    label: "MO State"
+  is_outdated_bom:
+    sql: "is_outdated_bom"
+    type: boolean
+    label: "Outdated BoM"
+
+metrics:
+  mo_count:
+    version: 1
+    owner: operations
+    label: "Manufacturing Orders"
+    description: "Total manufacturing orders in scope."
+    grain: manufacturing_order
+    aggregation: count
+    sql: "COUNT(*)"
+    format: integer
+    required_permission: mrp:read
+    allowed_dimensions: [start_date, start_month, company_id, company_name, category_name, product_id, product_name, state, is_outdated_bom]
+
+  qty_planned:
+    version: 1
+    owner: operations
+    label: "Planned Quantity"
+    description: "Total planned production quantity."
+    grain: manufacturing_order
+    aggregation: sum
+    sql: "COALESCE(SUM(qty_planned), 0)"
+    format: decimal
+    required_permission: mrp:read
+    allowed_dimensions: [start_date, start_month, company_id, company_name, category_name, product_id, product_name, state]
+
+  qty_produced:
+    version: 1
+    owner: operations
+    label: "Produced Quantity"
+    description: "Total produced quantity across MOs."
+    grain: manufacturing_order
+    aggregation: sum
+    sql: "COALESCE(SUM(qty_produced), 0)"
+    format: decimal
+    required_permission: mrp:read
+    allowed_dimensions: [start_date, start_month, company_id, company_name, category_name, product_id, product_name, state]
+
+  on_time_rate_pct:
+    version: 1
+    owner: operations
+    label: "On-Time Completion %"
+    description: "Share of completed MOs with deadlines finished on or before deadline."
+    grain: manufacturing_order
+    aggregation: ratio
+    sql: "COALESCE(100.0 * SUM(CASE WHEN is_on_time = true THEN 1 ELSE 0 END) / NULLIF(SUM(CASE WHEN is_on_time IS NOT NULL THEN 1 ELSE 0 END), 0), 0)"
+    format: percent
+    required_permission: mrp:read
+    allowed_dimensions: [start_month, company_id, company_name, category_name]
+
+  scrap_qty:
+    version: 1
+    owner: operations
+    label: "Scrap Quantity"
+    description: "Total scrapped quantity from stock_move (is_scrap = true, state = 'done')."
+    grain: manufacturing_order
+    aggregation: sum
+    sql: "COALESCE(SUM(scrap_qty), 0)"
+    format: decimal
+    required_permission: mrp:read
+    allowed_dimensions: [start_date, start_month, company_id, company_name, category_name, product_id, product_name]
+
+  outdated_bom_count:
+    version: 1
+    owner: operations
+    label: "Outdated BoM MOs"
+    description: "Manufacturing orders flagged with is_outdated_bom = true in Odoo 20."
+    grain: manufacturing_order
+    aggregation: count
+    sql: "SUM(CASE WHEN is_outdated_bom THEN 1 ELSE 0 END)"
+    format: integer
+    required_permission: mrp:read
+    allowed_dimensions: [start_month, company_id, company_name, category_name, state]
+
+  component_cost_company:
+    version: 1
+    owner: finance
+    label: "Material Cost"
+    description: "Actual done raw material consumption value from stock_move.value (requires cost:read)."
+    grain: manufacturing_order
+    aggregation: sum
+    sql: "COALESCE(SUM(component_cost_converted), 0)"
+    format: currency
+    required_permission: cost:read
+    allowed_dimensions: [start_date, start_month, company_id, company_name, category_name, product_id, product_name]
+
+  scrap_value_company:
+    version: 1
+    owner: finance
+    label: "Scrap Value"
+    description: "Valuation of scrapped stock moves from stock_move.value (requires cost:read)."
+    grain: manufacturing_order
+    aggregation: sum
+    sql: "COALESCE(SUM(scrap_value_converted), 0)"
+    format: currency
+    required_permission: cost:read
+    allowed_dimensions: [start_date, start_month, company_id, company_name, category_name, product_id, product_name]
+
+  wo_cost_company:
+    version: 1
+    owner: finance
+    label: "Work Order Cost"
+    description: "Sum of mrp_workorder.cost linked to manufacturing orders (requires cost:read)."
+    grain: manufacturing_order
+    aggregation: sum
+    sql: "COALESCE(SUM(wo_cost_converted), 0)"
+    format: currency
+    required_permission: cost:read
+    allowed_dimensions: [start_date, start_month, company_id, company_name, category_name, product_id, product_name]
+
+  unit_mfg_cost_company:
+    version: 1
+    owner: finance
+    label: "Est. Unit Mfg Cost"
+    description: "(Material + Work Order + Extra Cost) / Produced Qty (requires cost:read; validate before statutory use)."
+    grain: manufacturing_order
+    aggregation: ratio
+    sql: "COALESCE(SUM(component_cost_converted + wo_cost_converted + extra_cost_converted) / NULLIF(SUM(CASE WHEN state = 'done' THEN qty_produced ELSE 0 END), 0), 0)"
+    format: currency
+    required_permission: cost:read
+    allowed_dimensions: [start_month, company_id, company_name, category_name, product_id, product_name]

@@ -1,0 +1,294 @@
+# ---------------------------------------------------------------------------
+# DuSense — Verified Odoo 20 Community Edition Column Allow-Lists
+# Verified against odoo-20/odoo_schema.sql (PostgreSQL 19.0 dump, 571 tables)
+#
+# RULES:
+# 1. Never extract SELECT * — only explicitly allow-listed columns.
+# 2. Never extract secrets/tokens/auth fields (e.g. password, totp_secret,
+#    access_token, login, signature).
+# 3. Optional addon columns (e.g. sale_margin) degrade gracefully when absent.
+# ---------------------------------------------------------------------------
+
+odoo_version: "20.0"
+edition: "community"
+
+forbidden_columns:
+  - password
+  - totp_secret
+  - totp_last_counter
+  - access_token
+  - login
+  - signature
+  - email_normalized
+  - phone_sanitized
+
+forbidden_tables:
+  - stock_valuation_layer   # Removed in v19/v20 (valuation is on stock_move)
+  - stock_scrap             # Removed in v20 (scrap is on stock_move.is_scrap)
+  - uom_category            # Removed in v19/v20 (relative_uom_id on uom_uom)
+  - ir_property             # Removed in v18+ (jsonb on model tables)
+  - ir_translation          # Removed in v16+ (jsonb on model tables)
+
+tables:
+  # ------------------------- Dimensions / Config ---------------------------
+  res_company:
+    group: dimension
+    sync_mode: full
+    required_module: base
+    pk: [id]
+    watermark: write_date
+    columns: [id, name, partner_id, currency_id, parent_id, parent_path, tz, active, write_date]
+    jsonb_columns: []
+
+  res_currency:
+    group: dimension
+    sync_mode: full
+    required_module: base
+    pk: [id]
+    watermark: write_date
+    columns: [id, name, symbol, iso_numeric, decimal_places, rounding, position, active, write_date]
+    jsonb_columns: []
+
+  res_currency_rate:
+    group: dimension
+    sync_mode: full
+    required_module: base
+    pk: [id]
+    watermark: write_date
+    columns: [id, currency_id, company_id, name, rate, write_date]
+    jsonb_columns: []
+
+  res_country:
+    group: dimension
+    sync_mode: full
+    required_module: base
+    pk: [id]
+    watermark: write_date
+    columns: [id, code, name, currency_id, write_date]
+    jsonb_columns: [name]
+
+  res_partner:
+    group: master
+    sync_mode: incremental
+    required_module: base
+    pk: [id]
+    watermark: write_date
+    columns:
+      [id, company_id, name, complete_name, commercial_partner_id, parent_id, user_id,
+       country_id, state_id, city, is_company, customer_rank, supplier_rank, active, write_date]
+    jsonb_columns: []
+
+  res_users:
+    group: dimension
+    sync_mode: full
+    required_module: base
+    pk: [id]
+    watermark: write_date
+    columns: [id, company_id, partner_id, active, write_date]
+    optional_columns: [sale_team_id]
+    jsonb_columns: []
+
+  crm_team:
+    group: dimension
+    sync_mode: full
+    required_module: sales_team
+    pk: [id]
+    watermark: write_date
+    columns: [id, name, company_id, user_id, active, write_date]
+    jsonb_columns: [name]
+
+  uom_uom:
+    group: dimension
+    sync_mode: full
+    required_module: uom
+    pk: [id]
+    watermark: write_date
+    columns: [id, name, relative_uom_id, relative_factor, factor, parent_path, active, write_date]
+    jsonb_columns: [name]
+
+  product_category:
+    group: dimension
+    sync_mode: full
+    required_module: product
+    pk: [id]
+    watermark: write_date
+    columns: [id, name, parent_id, parent_path, company_id, write_date]
+    jsonb_columns: [name]
+
+  product_template:
+    group: master
+    sync_mode: incremental
+    required_module: product
+    pk: [id]
+    watermark: write_date
+    columns:
+      [id, name, categ_id, uom_id, company_id, type, default_code, barcode,
+       list_price, sale_ok, purchase_ok, active, write_date]
+    optional_columns: [is_storable, tracking]
+    jsonb_columns: [name]
+
+  product_product:
+    group: master
+    sync_mode: incremental
+    required_module: product
+    pk: [id]
+    watermark: write_date
+    columns: [id, product_tmpl_id, default_code, barcode, lst_price, weight, volume, active, write_date]
+    optional_columns: [standard_price]
+    jsonb_columns: [standard_price]
+
+  stock_warehouse:
+    group: dimension
+    sync_mode: full
+    required_module: stock
+    pk: [id]
+    watermark: write_date
+    columns: [id, company_id, name, code, lot_stock_id, active, write_date]
+    jsonb_columns: []
+
+  stock_location:
+    group: dimension
+    sync_mode: full
+    required_module: stock
+    pk: [id]
+    watermark: write_date
+    columns: [id, location_id, company_id, warehouse_id, name, complete_name, usage, parent_path, active, write_date]
+    jsonb_columns: []
+
+  stock_scrap_reason_tag:
+    group: dimension
+    sync_mode: full
+    required_module: stock
+    pk: [id]
+    watermark: write_date
+    columns: [id, name, sequence, write_date]
+    jsonb_columns: [name]
+
+  mrp_workcenter:
+    group: dimension
+    sync_mode: full
+    required_module: mrp
+    pk: [id]
+    watermark: write_date
+    columns:
+      [id, company_id, name, code, working_state, time_efficiency, costs_hour,
+       time_start, time_stop, oee_target, active, write_date]
+    jsonb_columns: []
+
+  mrp_bom:
+    group: master
+    sync_mode: full
+    required_module: mrp
+    pk: [id]
+    watermark: write_date
+    columns: [id, product_tmpl_id, product_id, uom_id, company_id, code, type, product_qty, extra_cost, active, write_date]
+    jsonb_columns: []
+
+  mrp_bom_line:
+    group: master
+    sync_mode: full
+    required_module: mrp
+    pk: [id]
+    watermark: write_date
+    columns: [id, bom_id, product_id, product_tmpl_id, company_id, uom_id, operation_id, product_qty, write_date]
+    jsonb_columns: []
+
+  # --------------------------- Transactional Facts -------------------------
+  sale_order:
+    group: fact
+    sync_mode: incremental
+    required_module: sale
+    pk: [id]
+    watermark: write_date
+    partition_col: date_order
+    columns:
+      [id, name, company_id, partner_id, currency_id, currency_rate, pricelist_id,
+       user_id, team_id, state, invoice_status, date_order, commitment_date,
+       validity_date, amount_untaxed, amount_tax, amount_total, amount_unpaid,
+       origin, client_order_ref, locked, create_date, write_date]
+    optional_columns: [warehouse_id, delivery_status, effective_date, margin, margin_percent]
+    jsonb_columns: []
+
+  sale_order_line:
+    group: fact
+    sync_mode: incremental
+    required_module: sale
+    pk: [id]
+    watermark: write_date
+    partition_col: create_date
+    columns:
+      [id, order_id, company_id, currency_id, order_partner_id, salesman_id,
+       product_id, product_uom_id, state, display_type, invoice_status,
+       qty_delivered_method, product_uom_qty, qty_delivered, qty_invoiced,
+       qty_to_invoice, price_unit, discount, price_subtotal, price_tax, price_total,
+       untaxed_amount_invoiced, untaxed_amount_to_invoice, is_downpayment,
+       is_expense, is_optional, section_qty, create_date, write_date]
+    optional_columns: [warehouse_id, margin, purchase_price, margin_percent]
+    jsonb_columns: []
+
+  mrp_production:
+    group: fact
+    sync_mode: incremental
+    required_module: mrp
+    pk: [id]
+    watermark: write_date
+    partition_col: date_start
+    columns:
+      [id, name, company_id, product_id, uom_id, bom_id, user_id,
+       location_src_id, location_dest_id, state, reservation_state, priority,
+       origin, product_qty, qty_producing, is_outdated_bom, date_deadline,
+       date_start, date_finished, duration_expected, duration, extra_cost,
+       create_date, write_date]
+    optional_columns: [sale_line_id]
+    jsonb_columns: []
+
+  mrp_workorder:
+    group: fact
+    sync_mode: incremental
+    required_module: mrp
+    pk: [id]
+    watermark: write_date
+    partition_col: create_date
+    columns:
+      [id, name, workcenter_id, production_id, operation_id, state,
+       qty_produced, qty_reported_from_previous_wo, duration_expected, duration,
+       duration_unit, costs_hour, cost, date_start, date_finished, production_date,
+       create_date, write_date]
+    jsonb_columns: []
+
+  mrp_workcenter_productivity:
+    group: fact
+    sync_mode: incremental
+    required_module: mrp
+    pk: [id]
+    watermark: write_date
+    partition_col: date_start
+    columns: [id, workcenter_id, company_id, workorder_id, loss_id, date_start, date_end, duration, write_date]
+    jsonb_columns: []
+
+  stock_move:
+    group: fact
+    sync_mode: incremental
+    required_module: stock
+    pk: [id]
+    watermark: write_date
+    partition_col: date
+    columns:
+      [id, product_id, company_id, warehouse_id, uom_id, location_id, location_dest_id,
+       picking_id, production_id, raw_material_production_id, workorder_id,
+       bom_line_id, byproduct_id, sale_line_id, unbuild_id, consume_unbuild_id,
+       origin_returned_move_id, state, origin, reference, product_qty,
+       product_uom_qty, quantity, quantity_product_uom, picked, is_scrap,
+       is_inventory, additional, should_replenish_scrapped, is_in, is_out,
+       is_dropship, to_refund, price_unit, cost_share, value, date, date_deadline,
+       delay_alert_date, create_date, write_date]
+    jsonb_columns: []
+
+  stock_move_stock_scrap_reason_tag_rel:
+    group: rel
+    sync_mode: full
+    required_module: stock
+    pk: [stock_move_id, stock_scrap_reason_tag_id]
+    watermark: null
+    columns: [stock_move_id, stock_scrap_reason_tag_id]
+    jsonb_columns: []
