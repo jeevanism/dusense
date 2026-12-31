@@ -14,7 +14,7 @@
 - **Privacy-First AI (Optional):** Modes are `disabled`, `ollama`, or company-approved `openai_compatible`. The LLM outputs a strict Pydantic `WidgetQuerySpec` (never raw SQL against Odoo tables), compiled through the same RBAC/RLS-enforcing semantic layer as dashboards.
 - **Security Sandbox:** `marts.duckdb` is served with `read_only=True` and `enable_external_access = false`. Standalone auth uses Argon2id + HTTP-only JWT cookies with deny-by-default RBAC and server-enforced RLS.
 - **Tooling:** Python 3.12+ / FastAPI / Pydantic v2 / DuckDB / PyArrow / `psycopg` v3 / PostgreSQL (`dusense_system`) managed with **`uv`**; React 19 / TypeScript / Vite 6 / TanStack Query, Table, Virtual / Apache ECharts / Tailwind CSS v4 managed with **`bun`**.
-- **License & Current Version:** MIT License, `v1.0.0` foundation (branch `20.0`).
+- **License & Current Version:** MIT License, `v1.0.0-beta.1` public beta (branch `20.0`).
 
 ## Core Documentation
 

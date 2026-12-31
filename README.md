@@ -1,4 +1,4 @@
-# DuSense (`v1.0.0`)
+# DuSense (`v1.0.0-beta.1`)
 
 **Make sense of your Odoo data.**  
 `CONNECT → SENSE → UNDERSTAND → ACT`
@@ -68,20 +68,20 @@ flowchart LR
 
 ---
 
-## Technologies Used & Why We Chose Them
+## Technologies Used & Rationale
 
 Every technology choice aims to keep self-hosting **simple, fast, secure, and inexpensive**—no heavy data warehouse cluster or message broker required.
 
 ### Data, Storage & Ingestion
-| Technology | Role | Why We Chose It |
+| Technology | Role | Why It Was Chosen |
 | :--- | :--- | :--- |
-| **Apache Parquet (ZSTD)** | Bronze historical archive | Columnar, strongly typed, and heavily compressed. Stores raw allow-listed Odoo history cheaply on disk (or S3/MinIO later) and lets us rebuild downstream marts without re-querying production Odoo. |
+| **Apache Parquet (ZSTD)** | Bronze historical archive | Columnar, strongly typed, and heavily compressed. Stores raw allow-listed Odoo history cheaply on disk (or S3/MinIO later) and enables rebuilding downstream marts without re-querying production Odoo. |
 | **DuckDB** | Embedded OLAP query engine (`marts.duckdb`) | Delivers sub-100 ms aggregations on 1M+ rows with **zero extra database cluster to operate**—ideal for self-hosted teams. Natively supports `DECIMAL`, recursive CTEs (for Odoo UoM trees), `ASOF JOIN` (for FX rates), Parquet, and strict read-only sandboxing (`enable_external_access = false`). |
 | **Apache Arrow (`PyArrow`)** | In-memory columnar data & Parquet writer | Bridges PostgreSQL extraction and Parquet writing efficiently with exact typed schemas (e.g., `decimal128(38, 12)` for Odoo `numeric` columns), avoiding Python row-by-row bottlenecks. |
 | **`psycopg` (v3)** | Read-only Odoo PostgreSQL extraction | Modern, fast PostgreSQL driver used with explicit connection limits, timeouts, and column allow-lists so extraction stays gentle on source databases. |
 
 ### Backend & Application State
-| Technology | Role | Why We Chose It |
+| Technology | Role | Why It Was Chosen |
 | :--- | :--- | :--- |
 | **Python 3.12 + FastAPI + Pydantic v2** | API server & modular monolith | Unifies ETL, DuckDB querying, semantic validation, exports, and AI orchestration in one strongly typed Python codebase with automatic OpenAPI docs. |
 | **PostgreSQL (`dusense_system`)** | Application state database | Handles concurrent transactional writes from both `dusense-api` and `dusense-worker` (users, roles, RLS scopes, sync watermarks, saved dashboards, chat history, digests, audit logs) reliably without SQLite lock contention. |
@@ -92,7 +92,7 @@ Every technology choice aims to keep self-hosting **simple, fast, secure, and in
 | **`openpyxl` + `ReportLab`** | Excel & PDF exports | Reliable, pure-Python report generation for `.xlsx` spreadsheets and `.pdf` summaries with no headless browser dependency. |
 
 ### Frontend
-| Technology | Role | Why We Chose It |
+| Technology | Role | Why It Was Chosen |
 | :--- | :--- | :--- |
 | **React 19 + TypeScript + Vite 6** | Interactive web UI | Fast developer experience, strong end-to-end type safety, and clean component architecture with optimized vendor chunk splitting. |
 | **TanStack Query v5** | Data fetching & caching | Coordinates snapshot-pinned API queries, loading/error states, and caching across dashboard widgets smoothly. |
@@ -101,7 +101,7 @@ Every technology choice aims to keep self-hosting **simple, fast, secure, and in
 | **Tailwind CSS v4 + Lucide Icons** | Styling & iconography | Clean, maintainable utility styling with minimal runtime overhead. |
 
 ### AI, Tooling & Deployment
-| Technology | Role | Why We Chose It |
+| Technology | Role | Why It Was Chosen |
 | :--- | :--- | :--- |
 | **Ollama / OpenAI-compatible gateway (optional)** | Local-first conversational AI | Financial and manufacturing data is sensitive. Optional local models keep prompts and data on your own infrastructure, and structured `WidgetQuerySpec` outputs eliminate raw Text-to-SQL hallucination and RBAC bypass risks. |
 | **`uv` & `bun`** | Python & JS tooling | Fast, deterministic dependency locking and script execution across backend (`uv.lock`) and frontend (`bun.lock`). |

@@ -89,5 +89,5 @@ Create concise 1-page ADRs when each decision is exercised in code:
 ### Release `1.0` — Production-Ready Open-Source Release
 - [ ] Expand `docs/13-performance-benchmarks.md` with `10M`/`50M` & concurrency results *(1M measured & published)*
 - [x] `docs/14-deployment-and-operations.md` covers Compose, TLS, backup/restore, rollback & AWS/K8s
-- [x] `docs/15-acceptance-criteria.md` & `docs/16-contributing-and-governance.md` updated for `1.0.0`
+- [x] `docs/15-acceptance-criteria.md` & `docs/16-contributing-and-governance.md` updated for `1.0.0-beta.1`
 - [x] Root `README.md` & `CONTRIBUTING.md` finalized with measured benchmarks & local preview instructions
