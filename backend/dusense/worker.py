@@ -110,6 +110,15 @@ def cmd_sync(full_refresh: bool, reconcile: bool) -> None:
 
 def cmd_init_db() -> None:
     settings = get_settings()
+    if not settings.admin_email or not settings.admin_password:
+        raise SystemExit(
+            "Set DUSENSE_ADMIN_EMAIL and DUSENSE_ADMIN_PASSWORD in your .env "
+            "before running `init-db`."
+        )
+    if not settings.secret_key:
+        raise SystemExit(
+            "Set DUSENSE_SECRET_KEY in your .env (generate with: openssl rand -hex 32)."
+        )
     init_system_db(settings.system_db_url)
     factory = build_session_factory(settings.system_db_url)
     with factory() as session:

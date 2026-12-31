@@ -6,7 +6,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field
+from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 SourceProfile = Literal["pg_replica", "pg_backup_clone", "pg_direct"]
@@ -34,17 +34,17 @@ class Settings(BaseSettings):
     system_db_port: int = 5432
     system_db_name: str = "dusense_system"
     system_db_user: str = "dusense"
-    system_db_password: str = "dusense_dev"
+    system_db_password: str = ""
     system_db_url_override: str = ""
-    secret_key: str = "dev-insecure-change-me-at-least-32-bytes"
+    secret_key: str = ""
 
-    # Standalone Auth / JWT / Bootstrap Admin
+    # Standalone Auth / JWT / Bootstrap Admin (set via .env / environment variables)
     jwt_algorithm: str = "HS256"
     access_token_ttl_minutes: int = 30
     refresh_token_ttl_days: int = 7
     cookie_secure: bool = False
-    admin_email: str = "admin@dusense.local"
-    admin_password: str = "ChangeMe!123"
+    admin_email: str = ""
+    admin_password: str = ""
     demo_auto_seed: bool = False
     login_rate_limit_per_min: int = 10
 
@@ -139,6 +139,23 @@ class Settings(BaseSettings):
             f"postgresql+psycopg://{self.system_db_user}:{self.system_db_password}"
             f"@{self.system_db_host}:{self.system_db_port}/{self.system_db_name}"
         )
+
+    @model_validator(mode="after")
+    def _validate_production_secrets(self) -> Settings:
+        if self.env.lower() == "production":
+            if len(self.secret_key) < 32:
+                raise ValueError(
+                    "DUSENSE_SECRET_KEY must be at least 32 characters in production "
+                    "(generate with: openssl rand -hex 32)."
+                )
+            if not self.system_db_url_override and not self.system_db_password:
+                raise ValueError("DUSENSE_SYSTEM_DB_PASSWORD must be set in production.")
+            if self.demo_auto_seed and (not self.admin_email or not self.admin_password):
+                raise ValueError(
+                    "DUSENSE_ADMIN_EMAIL and DUSENSE_ADMIN_PASSWORD must be set when "
+                    "DUSENSE_DEMO_AUTO_SEED=true in production."
+                )
+        return self
 
     @property
     def cors_origin_list(self) -> list[str]:

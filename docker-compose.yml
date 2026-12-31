@@ -5,7 +5,7 @@ services:
     environment:
       POSTGRES_DB: ${DUSENSE_SYSTEM_DB_NAME:-dusense_system}
       POSTGRES_USER: ${DUSENSE_SYSTEM_DB_USER:-dusense}
-      POSTGRES_PASSWORD: ${DUSENSE_SYSTEM_DB_PASSWORD:-dusense_dev}
+      POSTGRES_PASSWORD: ${DUSENSE_SYSTEM_DB_PASSWORD:?Set DUSENSE_SYSTEM_DB_PASSWORD in .env}
     volumes:
       - dusense_pgdata:/var/lib/postgresql/data
     healthcheck:

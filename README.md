@@ -150,9 +150,10 @@ Run **2 terminals** from the repository root:
 ```bash
 export DUSENSE_DATA_DIR="$PWD/data"
 export DUSENSE_SYSTEM_DB_URL_OVERRIDE="sqlite:///$PWD/data/dev_preview.db"
+export DUSENSE_SECRET_KEY="$(openssl rand -hex 32)"
 export DUSENSE_DEMO_AUTO_SEED=true
-export DUSENSE_ADMIN_EMAIL=admin@dusense.local
-export DUSENSE_ADMIN_PASSWORD=ChangeMe!123
+export DUSENSE_ADMIN_EMAIL="you@example.com"        # replace with your email
+export DUSENSE_ADMIN_PASSWORD="your-strong-pass"   # replace with your own password
 
 cd backend
 uv run python -m dusense.worker synthetic --sales-lines 1000000
@@ -168,7 +169,7 @@ bun run dev
 ```
 
 - **App UI:** `http://localhost:5173`
-- **Sign in:** `admin@dusense.local` / `ChangeMe!123`
+- **Sign in:** with the `DUSENSE_ADMIN_EMAIL` and `DUSENSE_ADMIN_PASSWORD` you set above
 - **API OpenAPI docs:** `http://localhost:8000/docs`
 
 > **Note:** Production deployments should always use **PostgreSQL (`dusense_system`)** via Docker/Podman Compose below.
@@ -177,6 +178,7 @@ bun run dev
 
 ```bash
 cp .env.example .env
+# Fill in DUSENSE_SYSTEM_DB_PASSWORD, DUSENSE_SECRET_KEY, DUSENSE_ADMIN_EMAIL, and DUSENSE_ADMIN_PASSWORD in .env
 docker compose up --build -d   # or: podman compose up --build -d
 docker compose exec dusense-api uv run --no-sync python -m dusense.worker init-db
 docker compose exec dusense-worker uv run --no-sync python -m dusense.worker synthetic --sales-lines 1000000

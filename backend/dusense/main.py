@@ -34,6 +34,11 @@ configure_logging(settings.log_level)
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     if settings.demo_auto_seed:
+        if not settings.admin_email or not settings.admin_password or not settings.secret_key:
+            raise RuntimeError(
+                "DUSENSE_DEMO_AUTO_SEED=true requires DUSENSE_SECRET_KEY, "
+                "DUSENSE_ADMIN_EMAIL, and DUSENSE_ADMIN_PASSWORD in your environment/.env."
+            )
         try:
             init_system_db(settings.system_db_url)
             factory = build_session_factory(settings.system_db_url)
