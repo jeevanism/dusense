@@ -16,7 +16,7 @@ DuSense is licensed under the **MIT License** ([LICENSE](../LICENSE)).
 3. Write Bronze ZSTD Parquet via `bronze.py` so `marts.duckdb` building, atomic publishing, and the entire API/UI remain unchanged.
 
 ### 3. Documentation Release Gate
-Every PR introducing a new endpoint, table, security boundary, or architectural choice updates the corresponding doc and ticks [07-docs-checklist.md](./07-docs-checklist.md).
+Every PR introducing a new endpoint, table, security boundary, or architectural choice updates the corresponding doc (and root `llms.txt` if structure, scope, or key entry points change) and ticks [07-docs-checklist.md](./07-docs-checklist.md).
 
 ## Security Reporting
 Do not open public issues with credentials, real company dumps, or live vulnerability details. Remove any local database exports (`odoo-20/`, `*.dump`, `data/`) before committing.

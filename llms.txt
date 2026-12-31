@@ -1,0 +1,65 @@
+# DuSense
+
+> Open-source (MIT), self-hosted business intelligence and analytics platform built exclusively for **Odoo 20 Community Edition**. Extracts approved, read-only ERP columns into **Apache Parquet (ZSTD)** and serves prebuilt read-only **DuckDB** (`marts.duckdb`) snapshots through a governed semantic layer, FastAPI backend, and React 19 UI.
+
+*Odoo runs the business. DuSense analyses the business.*
+
+## Key Facts & Hard Boundaries
+
+- **Target ERP:** Odoo 20 Community Edition **only** (no Odoo 16–19 compatibility; no Enterprise-exclusive modules).
+- **Out of Open-Source Scope:** Odoo.sh and Odoo Online (SaaS) hosting are excluded from the Community release (`SourceConnector` remains pluggable for custom/commercial connectors).
+- **Read-Only Guarantee:** Zero dashboard-generated queries ever hit live Odoo PostgreSQL. Only `dusense-worker` extracts data via `dusense_ro` (`pg_replica`, `pg_backup_clone`, or off-peak `pg_direct`).
+- **Financial Precision:** Exact `DECIMAL` arithmetic (`pa.decimal128(38, 12)` in Arrow). Never conflate `confirmed_order_value` with `delivered_value`, `invoiced_sales`, or `recognised_revenue`.
+- **Not Statutory Accounting:** Multi-company/multi-currency management reporting only (no statutory P&L, balance sheet, cash flow, or intercompany eliminations in `v1.x`).
+- **Privacy-First AI (Optional):** Modes are `disabled`, `ollama`, or company-approved `openai_compatible`. The LLM outputs a strict Pydantic `WidgetQuerySpec` (never raw SQL against Odoo tables), compiled through the same RBAC/RLS-enforcing semantic layer as dashboards.
+- **Security Sandbox:** `marts.duckdb` is served with `read_only=True` and `enable_external_access = false`. Standalone auth uses Argon2id + HTTP-only JWT cookies with deny-by-default RBAC and server-enforced RLS.
+- **Tooling:** Python 3.12+ / FastAPI / Pydantic v2 / DuckDB / PyArrow / `psycopg` v3 / PostgreSQL (`dusense_system`) managed with **`uv`**; React 19 / TypeScript / Vite 6 / TanStack Query, Table, Virtual / Apache ECharts / Tailwind CSS v4 managed with **`bun`**.
+- **License & Current Version:** MIT License, `v1.0.0` foundation (branch `20.0`).
+
+## Core Documentation
+
+- [README.md](./README.md): Project overview, business value, lean medallion architecture (Bronze ZSTD Parquet → Silver SQL views → Gold `marts.duckdb`), tech stack rationale, measured 1M synthetic benchmark, and quick start.
+- [docs/README.md](./docs/README.md): Locked decisions, compatibility policy, and documentation index.
+- [docs/01-product-requirements.md](./docs/01-product-requirements.md): PRD, personas, Sales & MRP KPIs, hosting scope, RBAC/RLS, and benchmark targets.
+- [docs/02-architecture.md](./docs/02-architecture.md): Modular monolith (`dusense-api`, `dusense-worker`, `dusense-web`, `dusense-postgres`), snapshot publishing, reader-lease ref-counting, and scaling path.
+- [docs/03-data-ingestion-strategy.md](./docs/03-data-ingestion-strategy.md): Ingestion profiles (`pg_replica`, `pg_backup_clone`, `pg_direct`), guardrails, incremental `(write_date, id)` merge rules, and allow-list schema inspection.
+- [docs/04-odoo20-data-model.md](./docs/04-odoo20-data-model.md): Verified Odoo 20 Community schema mappings, star schema, `DECIMAL` financial fields, `ASOF JOIN` FX lookups, and recursive `uom_uom` conversion.
+- [docs/05-ai-chatbot-and-security.md](./docs/05-ai-chatbot-and-security.md): Semantic layer rules, local-first AI policy, prompt-injection defenses, and RBAC/RLS model.
+- [docs/06-roadmap-and-repo-plan.md](./docs/06-roadmap-and-repo-plan.md): Stack, repository structure, and staged release roadmap.
+- [docs/07-docs-checklist.md](./docs/07-docs-checklist.md): Living release-gate checklist for keeping docs and `llms.txt` aligned with implemented code.
+
+## Engineering & Operations
+
+- [docs/08-sync-state-machine.md](./docs/08-sync-state-machine.md): Job states, watermark advancement, partition-move cleanup, ID reconciliation, and recovery.
+- [docs/09-data-quality-and-testing.md](./docs/09-data-quality-and-testing.md): Automated test suite, live `odoodemo` reconciliation results, and pending real-data verification items.
+- [docs/10-api-contracts.md](./docs/10-api-contracts.md): `/api/v1/*` REST API endpoints, auth cookies, DataGrid, exports, and system routes.
+- [docs/11-ui-ux-specification.md](./docs/11-ui-ux-specification.md): Navigation map, dashboards, Story drill-downs, DataGrids, and Sync Monitor.
+- [docs/12-security-threat-model.md](./docs/12-security-threat-model.md): Trust boundaries, RBAC/RLS enforcement points, DuckDB sandboxing, and LLM controls.
+- [docs/13-performance-benchmarks.md](./docs/13-performance-benchmarks.md): Measured 1M-row synthetic DuckDB benchmarks and pending scale matrix.
+- [docs/14-deployment-and-operations.md](./docs/14-deployment-and-operations.md): Docker/Podman Compose deployment, backup/restore, snapshot rollback, and AWS/K8s scaling.
+- [docs/15-acceptance-criteria.md](./docs/15-acceptance-criteria.md): Per-release acceptance criteria and verification status.
+- [docs/16-contributing-and-governance.md](./docs/16-contributing-and-governance.md): Contribution rules, extension points, doc-gate policy, and security reporting.
+- [CONTRIBUTING.md](./CONTRIBUTING.md): Contributor quick guide.
+
+## Architecture Decision Records (ADRs)
+
+- [docs/adr/0001-fastapi-and-react.md](./docs/adr/0001-fastapi-and-react.md): FastAPI + React (TypeScript) stack with `uv` and `bun`.
+- [docs/adr/0002-duckdb-analytical-engine.md](./docs/adr/0002-duckdb-analytical-engine.md): DuckDB as embedded OLAP engine.
+- [docs/adr/0003-postgresql-application-state.md](./docs/adr/0003-postgresql-application-state.md): PostgreSQL (`dusense_system`) for application state.
+- [docs/adr/0004-bronze-parquet-and-prebuilt-marts.md](./docs/adr/0004-bronze-parquet-and-prebuilt-marts.md): Lean medallion storage (Bronze ZSTD Parquet + self-contained `marts.duckdb`).
+- [docs/adr/0005-no-live-dashboard-queries.md](./docs/adr/0005-no-live-dashboard-queries.md): Zero live dashboard queries against Odoo.
+- [docs/adr/0006-governed-semantic-layer.md](./docs/adr/0006-governed-semantic-layer.md): Single YAML-governed semantic layer.
+- [docs/adr/0007-local-first-ai.md](./docs/adr/0007-local-first-ai.md): Optional local-first AI with structured `WidgetQuerySpec`.
+- [docs/adr/0008-modular-monolith.md](./docs/adr/0008-modular-monolith.md): Modular monolith + dedicated ingestion worker.
+- [docs/adr/0009-snapshot-publishing-and-refcounting.md](./docs/adr/0009-snapshot-publishing-and-refcounting.md): Atomic snapshot publishing and reader-lease ref-counting.
+- [docs/adr/0010-odoo20-community-only.md](./docs/adr/0010-odoo20-community-only.md): Exclusively target Odoo 20 Community Edition.
+
+## Key Source Entry Points
+
+- `backend/dusense/main.py`: FastAPI application entrypoint.
+- `backend/dusense/worker.py`: CLI and scheduler (`synthetic`, `init-db`, `sync`, `build`, `rollback`, `benchmark`).
+- `backend/dusense/odoo/versions/v20/mappings.yaml`: Explicit Odoo 20 Community table & column allow-list.
+- `backend/dusense/semantic/models/sales.yaml` & `manufacturing.yaml`: Governed metric & dimension definitions.
+- `backend/dusense/etl/connectors/`: Pluggable `SourceConnector` implementations (`pg_replica`, `pg_backup_clone`, `pg_direct`).
+- `frontend/src/App.tsx`: React Router / shell entrypoint.
+- `.github/workflows/ci.yml`: CI checks (`ruff`, `pyright`, `pytest`, `bun run build`) on branch `20.0`.

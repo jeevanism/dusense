@@ -15,6 +15,7 @@
 - [x] `docs/06-roadmap-and-repo-plan.md` — Stack, tooling, repo layout, release roadmap (`0.1 → 1.0`)
 - [x] Root `LICENSE` — **MIT License** *(due: `0.1`)*
 - [x] Root `README.md` — Quickstart (`docker compose up`), reproducible benchmark summary *(updated for `0.1`; update every release)*
+- [x] Root `llms.txt` — Concise LLM/agent context index, boundaries, and key entry points *(update on every release/architectural change)*
 
 ---
 
