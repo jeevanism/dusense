@@ -7,6 +7,10 @@
 
 *Odoo runs the business. DuSense analyses the business.*
 
+**Live Interactive Demo (sample data):** [dusense-demo.pages.dev](https://dusense-demo.pages.dev/) *(static frontend preview hosted on Cloudflare Pages, no live Odoo or DuckDB backend required)*
+
+![DuSense Sales Executive Overview (interactive demo with sample data)](./screens/dusense.png)
+
 ---
 
 ## What Is DuSense?
